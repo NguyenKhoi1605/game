@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Trò Chơi Xếp Hình Theo Thứ Tự</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Comic Sans MS', 'Arial', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+            overflow-x: hidden;
+        }
+
+        .container {
+            max-width: 1200px;
+            width: 100%;
+        }
+
+        h1 {
+            text-align: center;
+            color: white;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+            text-shadow: 3px 3px 6px rgba(0,0,0,0.3);
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .instructions {
+            background: white;
+            padding: 15px 25px;
+            border-radius: 20px;
+            text-align: center;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+            font-size: 1.2em;
+            color: #333;
+        }
+
+        .game-area {
+            display: flex;
+            gap: 30px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .draggable-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 48%;
+            max-width: 48%;
+        }
+
+        .draggable-container h2 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        .draggable-item {
+            width: 100%;
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 15px;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            font-weight: bold;
+            color: white;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: transform 0.2s, box-shadow 0.2s;
+            user-select: none;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .draggable-item img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 15px;
+        }
+
+        .draggable-item:hover {
+            transform: scale(1.05);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .draggable-item:active {
+            cursor: grabbing;
+        }
+
+        .draggable-item.dragging {
+            opacity: 0.5;
+            transform: scale(0.9);
+        }
+
+        .drop-container {
+            background: rgba(255, 255, 255, 0.9);
+            padding: 30px;
+            border-radius: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            width: 48%;
+            max-width: 48%;
+        }
+
+        .drop-container h2 {
+            text-align: center;
+            color: #764ba2;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .drop-zones {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+        }
+
+        .drop-zone {
+            width: 100%;
+            aspect-ratio: 1;
+            border: 4px dashed #ccc;
+            border-radius: 15px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            background: #f8f9fa;
+            transition: all 0.3s;
+            position: relative;
+        }
+
+        .drop-zone::before {
+            content: attr(data-position);
+            position: absolute;
+            top: 5px;
+            left: 10px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #999;
+        }
+
+        .drop-zone.drag-over {
+            background: #e3f2fd;
+            border-color: #2196F3;
+            transform: scale(1.05);
+        }
+
+        .drop-zone.filled {
+            border-color: #4CAF50;
+            background: #e8f5e9;
+        }
+
+        .drop-zone.correct {
+            animation: correctAnim 0.5s;
+        }
+
+        @keyframes correctAnim {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .drop-zone.wrong {
+            animation: wrongAnim 0.5s;
+        }
+
+        @keyframes wrongAnim {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-10px); }
+            75% { transform: translateX(10px); }
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+        }
+
+        .btn-replay {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            border: none;
+            padding: 15px 40px;
+            font-size: 1.3em;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+            font-weight: bold;
+        }
+
+        .btn-replay:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .btn-replay:active {
+            transform: translateY(0);
+        }
+
+        .message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: white;
+            padding: 40px 60px;
+            border-radius: 30px;
+            box-shadow: 0 15px 40px rgba(0,0,0,0.4);
+            text-align: center;
+            z-index: 1000;
+            transition: transform 0.3s;
+        }
+
+        .message.show {
+            transform: translate(-50%, -50%) scale(1);
+        }
+
+        .message h2 {
+            font-size: 2.5em;
+            color: #667eea;
+            margin-bottom: 20px;
+        }
+
+        .message p {
+            font-size: 1.5em;
+            color: #333;
+            margin-bottom: 25px;
+        }
+
+        .message .btn-play-again {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.5em;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            transition: all 0.3s;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+
+        .message .btn-play-again:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.4);
+        }
+
+        .message .btn-play-again:active {
+            transform: translateY(0);
+        }
+
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            z-index: 999;
+            display: none;
+        }
+
+        .overlay.show {
+            display: block;
+        }
+
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: #f0f;
+            position: absolute;
+            animation: confetti-fall 3s linear;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Màu sắc khác nhau cho các số */
+        .item-1 { background: linear-gradient(135deg, #FA8BFF 0%, #2BD2FF 90%); }
+        .item-2 { background: linear-gradient(135deg, #FFD26F 0%, #3677FF 90%); }
+        .item-3 { background: linear-gradient(135deg, #FEB692 0%, #EA5455 90%); }
+        .item-4 { background: linear-gradient(135deg, #A8EDEA 0%, #FED6E3 90%); }
+        .item-5 { background: linear-gradient(135deg, #FF9A9E 0%, #FECFEF 90%); }
+        .item-6 { background: linear-gradient(135deg, #FFECD2 0%, #FCB69F 90%); }
+        .item-7 { background: linear-gradient(135deg, #A1C4FD 0%, #C2E9FB 90%); }
+        .item-8 { background: linear-gradient(135deg, #FAD0C4 0%, #FFD1FF 90%); }
+
+        /* Responsive Design */
+        @media (min-width: 1200px) {
+            h1 {
+                font-size: 3em;
+            }
+
+            .instructions {
+                font-size: 1.4em;
+                padding: 20px 30px;
+            }
+
+            .draggable-container, .drop-container {
+                padding: 40px;
+            }
+
+            .draggable-item {
+                font-size: 4em;
+            }
+
+            .game-area {
+                gap: 40px;
+            }
+        }
+
+        @media (max-width: 1366px) {
+            h1 {
+                font-size: 2em;
+            }
+
+            .instructions {
+                font-size: 1.2em;
+                padding: 15px 20px;
+            }
+
+            .items-grid, .drop-zones {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 12px;
+            }
+
+            .draggable-container, .drop-container {
+                padding: 25px;
+            }
+
+            .draggable-item {
+                font-size: 2.5em;
+            }
+
+            .game-area {
+                gap: 25px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 1.8em;
+            }
+
+            .instructions {
+                font-size: 1em;
+                padding: 10px 15px;
+            }
+
+            .items-grid, .drop-zones {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+
+            .draggable-container, .drop-container {
+                min-width: 100%;
+                padding: 20px;
+            }
+
+            .draggable-item {
+                font-size: 2em;
+            }
+
+            .game-area {
+                gap: 20px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            h1 {
+                font-size: 1.5em;
+            }
+
+            .instructions {
+                font-size: 0.9em;
+                padding: 8px 12px;
+            }
+
+            .items-grid, .drop-zones {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 8px;
+            }
+
+            .draggable-container, .drop-container {
+                min-width: 100%;
+                padding: 15px;
+            }
+
+            .draggable-item {
+                font-size: 1.5em;
+            }
+
+            .game-area {
+                gap: 15px;
+            }
+
+            body {
+                padding: 10px;
+            }
+
+            .btn-replay {
+                padding: 12px 30px;
+                font-size: 1.1em;
+            }
+
+            .message h2 {
+                font-size: 2em;
+            }
+
+            .message p {
+                font-size: 1.2em;
+            }
+
+            .message .btn-play-again {
+                padding: 12px 40px;
+                font-size: 1.2em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Trò Chơi Xếp Hình Theo Thứ Tự 🎮</h1>
+        
+        <div class="instructions">
+            📝 Kéo các hình vào đúng vị trí từ 1 đến 8! Chúc bạn may mắn! 🍀
+        </div>
+
+        <div class="game-area">
+            <div class="draggable-container">
+                <h2>🎨 Các Hình Cần Xếp</h2>
+                <div class="items-grid" id="itemsGrid">
+                    <!-- Items will be generated by JavaScript -->
+                </div>
+            </div>
+
+            <div class="drop-container">
+                <h2>🎯 Vị Trí Đúng</h2>
+                <div class="drop-zones" id="dropZones">
+                    <!-- Drop zones will be generated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button class="btn-replay" onclick="resetGame()">🔄 Chơi Lại</button>
+        </div>
+    </div>
+
+    <div class="overlay" id="overlay"></div>
+    <div class="message" id="message">
+        <h2>🎉 Chúc Mừng! 🎉</h2>
+        <p>Bạn đã hoàn thành thử thách!</p>
+        <button class="btn-play-again" onclick="resetGame()">🔄 Chơi Lại</button>
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let correctCount = 0;
+
+        // Tạo các đối tượng Audio
+        let correctAudio = new Audio('sounds/correct.mp3');
+        let wrongAudio = new Audio('sounds/wrong.mp3');
+        let winAudio = new Audio('sounds/win.mp3');
+
+        function playCorrectSound() { correctAudio.currentTime = 0; correctAudio.play(); }
+        function playWrongSound() { wrongAudio.currentTime = 0; wrongAudio.play(); }
+        function playWinSound() { winAudio.currentTime = 0; winAudio.play(); }
+
+        function initGame() {
+            const itemsGrid = document.getElementById('itemsGrid');
+            const dropZones = document.getElementById('dropZones');
+            
+            // Xóa nội dung cũ
+            itemsGrid.innerHTML = '';
+            dropZones.innerHTML = '';
+            correctCount = 0;
+
+            // Tạo mảng số từ 1-8 và xáo trộn
+            const numbers = [1, 2, 3, 4, 5, 6, 7, 8];
+            const shuffled = numbers.sort(() => Math.random() - 0.5);
+
+            // Tạo các item có thể kéo
+            shuffled.forEach(num => {
+                const item = document.createElement('div');
+                item.className = `draggable-item item-${num}`;
+                item.draggable = true;
+                item.dataset.number = num;
+                item.id = `item-${num}`;
+                
+                // Thêm hình ảnh
+                const img = document.createElement('img');
+                img.src = `images/${num}.png`;
+                img.alt = `Hình ${num}`;
+                img.onerror = function() {
+                    // Nếu file .png không tồn tại, thử .jpg
+                    this.src = `images/${num}.jpg`;
+                    this.onerror = function() {
+                        // Nếu không có hình, hiển thị số
+                        item.innerHTML = `<span style="font-size: 3em; color: white;">${num}</span>`;
+                    };
+                };
+                item.appendChild(img);
+                
+                item.addEventListener('dragstart', handleDragStart);
+                item.addEventListener('dragend', handleDragEnd);
+                
+                // Hỗ trợ touch cho mobile
+                item.addEventListener('touchstart', handleTouchStart, {passive: false});
+                item.addEventListener('touchmove', handleTouchMove, {passive: false});
+                item.addEventListener('touchend', handleTouchEnd, {passive: false});
+                
+                itemsGrid.appendChild(item);
+            });
+
+            // Tạo các ô thả
+            for (let i = 1; i <= 8; i++) {
+                const zone = document.createElement('div');
+                zone.className = 'drop-zone';
+                zone.dataset.position = i;
+                
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('dragleave', handleDragLeave);
+                zone.addEventListener('drop', handleDrop);
+                
+                dropZones.appendChild(zone);
+            }
+        }
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/html', this.innerHTML);
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            
+            if (!this.classList.contains('filled')) {
+                this.classList.add('drag-over');
+            }
+            return false;
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+            e.preventDefault();
+
+            this.classList.remove('drag-over');
+
+            if (this.classList.contains('filled')) {
+                return false;
+            }
+
+            const draggedNumber = parseInt(draggedElement.dataset.number);
+            const dropPosition = parseInt(this.dataset.position);
+
+            if (draggedNumber === dropPosition) {
+                // Đúng!
+                this.appendChild(draggedElement);
+                this.classList.add('filled', 'correct');
+                draggedElement.draggable = false;
+                draggedElement.style.cursor = 'default';
+                correctCount++;
+                
+                playCorrectSound();
+
+                // Kiểm tra hoàn thành
+                if (correctCount === 8) {
+                    setTimeout(() => {
+                        showWinMessage();
+                    }, 500);
+                }
+            } else {
+                // Sai!
+                this.classList.add('wrong');
+                setTimeout(() => {
+                    this.classList.remove('wrong');
+                }, 500);
+                playWrongSound();
+            }
+
+            return false;
+        }
+
+        // Hỗ trợ Touch cho thiết bị di động
+        let touchElement = null;
+        let touchClone = null;
+
+        function handleTouchStart(e) {
+            touchElement = this;
+            this.classList.add('dragging');
+            
+            // Tạo bản sao để di chuyển
+            touchClone = this.cloneNode(true);
+            touchClone.style.position = 'fixed';
+            touchClone.style.zIndex = '1000';
+            touchClone.style.pointerEvents = 'none';
+            touchClone.style.opacity = '0.8';
+            document.body.appendChild(touchClone);
+            
+            updateTouchPosition(e.touches[0]);
+        }
+
+        function handleTouchMove(e) {
+            e.preventDefault();
+            if (touchClone) {
+                updateTouchPosition(e.touches[0]);
+            }
+        }
+
+        function updateTouchPosition(touch) {
+            if (touchClone) {
+                touchClone.style.left = (touch.pageX - 40) + 'px';
+                touchClone.style.top = (touch.pageY - 40) + 'px';
+            }
+        }
+
+        function handleTouchEnd(e) {
+            if (touchClone) {
+                touchClone.remove();
+                touchClone = null;
+            }
+            
+            this.classList.remove('dragging');
+            
+            const touch = e.changedTouches[0];
+            const dropZone = document.elementFromPoint(touch.clientX, touch.clientY);
+            
+            if (dropZone && dropZone.classList.contains('drop-zone') && !dropZone.classList.contains('filled')) {
+                const draggedNumber = parseInt(this.dataset.number);
+                const dropPosition = parseInt(dropZone.dataset.position);
+
+                if (draggedNumber === dropPosition) {
+                    // Đúng!
+                    dropZone.appendChild(this);
+                    dropZone.classList.add('filled', 'correct');
+                    this.draggable = false;
+                    this.style.cursor = 'default';
+                    correctCount++;
+                    
+                    playCorrectSound();
+
+                    if (correctCount === 8) {
+                        setTimeout(() => {
+                            showWinMessage();
+                        }, 500);
+                    }
+                } else {
+                    // Sai!
+                    dropZone.classList.add('wrong');
+                    setTimeout(() => {
+                        dropZone.classList.remove('wrong');
+                    }, 500);
+                    playWrongSound();
+                }
+            }
+            
+            touchElement = null;
+        }
+
+        function showWinMessage() {
+            playWinSound();
+            createConfetti();
+            document.getElementById('overlay').classList.add('show');
+            document.getElementById('message').classList.add('show');
+        }
+
+        function createConfetti() {
+            const colors = ['#FA8BFF', '#2BD2FF', '#FFD26F', '#3677FF', '#FEB692', '#EA5455'];
+            for (let i = 0; i < 100; i++) {
+                setTimeout(() => {
+                    const confetti = document.createElement('div');
+                    confetti.className = 'confetti';
+                    confetti.style.left = Math.random() * 100 + '%';
+                    confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                    confetti.style.animationDelay = Math.random() * 2 + 's';
+                    document.body.appendChild(confetti);
+                    
+                    setTimeout(() => confetti.remove(), 3000);
+                }, i * 30);
+            }
+        }
+
+        function resetGame() {
+            document.getElementById('overlay').classList.remove('show');
+            document.getElementById('message').classList.remove('show');
+            initGame();
+        }
+
+        // Khởi tạo game khi trang load
+        window.onload = initGame;
+    </script>
+</body>
+</html>
